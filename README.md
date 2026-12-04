@@ -1,22 +1,160 @@
 # adlens
 
-One dashboard for Google Ads and Meta Ads campaigns, plus a flow that turns three inputs into a media plan
-and creates a campaign on each platform (mocked).
+One dashboard for Google Ads and Meta Ads campaigns, a flow that turns three inputs into a media plan and
+creates a campaign on each platform (mocked), and a rule that flags a performance problem.
 
 Stack: FastAPI + SQLite (backend), React + Vite + TypeScript (frontend), pytest.
 
-> Work in progress. The sections below are filled in as the project grows.
-
 ## Setup and run
+
+Needs Python 3.12 and Node 22. No API keys.
+
+**Backend** (terminal 1):
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+# source .venv/bin/activate       # macOS / Linux
+pip install -r requirements.txt
+uvicorn app.main:app --reload     # http://localhost:8000, API docs at /docs
+```
+
+**Frontend** (terminal 2):
+
+```bash
+cd frontend
+npm install
+npm run dev                       # http://localhost:5173
+```
+
+**Tests:**
+
+```bash
+cd backend
+python -m pytest
+```
+
+On startup the backend reads the two files in `data/`, cleans them and rebuilds `backend/adlens.db`.
+The app runs with the defaults below; to change them, copy `.env.example` to `.env` in the repo root.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /campaigns` | One row per campaign over a date range (default: last 7 days of data) + a totals row. Filters: `platform`, `campaign_type`, `status`, `start`, `end` |
+| `POST /plans` | Form → media plan, or 422 with a readable message |
+| `POST /plans/launch` | Plan (possibly edited in the preview) → mocked creation on Google and Meta |
+| `GET /insights` | Runs the insight rule on the last 7 days |
 
 ## Environment variables
 
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_PATH` | `backend/adlens.db` | SQLite file, relative to the repo root |
+| `DATA_DIR` | `data` | Folder with the two provided files |
+| `EUR_USD_RATE` | `1.0957` | 1 EUR = X USD. ECB reference rate of 27 Nov 2026, the last business day in the data. USD amounts are divided by it |
+| `SIMULATE_FAILURE` | `none` | `none`, `google` or `meta`: makes campaign creation fail on that platform |
+| `VITE_API_URL` | `http://localhost:8000` | Frontend only (set in `frontend/.env`) |
+
 ## What is real and what is mocked
+
+**Real:** reading and cleaning both files, the SQLite database, every number on the dashboard, the totals,
+the plan generation and validation, the request bodies for each platform, the insight rule.
+
+**Mocked:** the calls to the Google Ads and Meta APIs. For each platform the backend logs the request body,
+gives the campaign a mock ID (`mock-google-1a2b3c4d`), stores it with status `created` or `failed`, and shows it
+in the dashboard with zero metrics. No OAuth. The final URL and the image are placeholders.
 
 ## Decisions and trade-offs
 
+- **One shared shape, one loader per platform.** `loading/google.py` and `loading/meta.py` turn each platform's
+  format into the same `MetricRow`. Everything after that (database, API, React) does not know where a row came from.
+- **USD is converted to EUR** with one ECB rate (divide by 1.0957). The original amount and currency are stored too.
+  Without it, dollars would be added to euros. Trade-off: one rate for 14 days, not a daily rate.
+- **Meta clicks = the `clicks` column** (all clicks), not `inline_link_clicks` (about half). It is the number Meta's
+  own `ctr` column uses, and it matches what Google reports. Trade-off: Meta CTR looks higher than a link-click CTR.
+- **An empty cell is NULL, a written 0 stays 0.** "Not reported" and "zero" mean different things.
+- **Two tables**, `campaigns` (latest name and status) and `daily_metrics` (one row per campaign per day,
+  `UNIQUE(platform, campaign_id, date)`). A rename does not split a campaign in two. Plain `sqlite3`, no ORM:
+  two tables did not need one. The data tables are rebuilt from the files on every start, so there are no
+  migrations; created campaigns live in their own table that is kept.
+- **Totals are computed in the backend** from the same filtered query as the rows. CTR of a total is
+  sum(clicks) / sum(impressions), never an average of CTRs. Sorting is done in the browser.
+- **"Last 7 days" counts back from the newest date in the data** (23–29 Nov 2026), not from today.
+- **Conversion Value column:** EUR when the platform reports a value, otherwise the number of conversions
+  ("55 leads"). The totals row shows the EUR total and the leads below it, because they cannot be added.
+- **Plan generation uses rules and templates, no LLM.** It always runs, gives the same plan for the same input and
+  needs no key. The LLM retry and fallback in the brief therefore do not apply. Trade-off: less varied ad text.
+- **Budget split in whole cents.** Sales 60% Google / 40% Meta, Leads 40 / 60. Meta gets "total minus Google", so
+  the split always adds up exactly (99.99 → 59.99 + 40.00). Each platform needs at least EUR 5/day.
+- **Money units only change inside the mappers:** Google `amountMicros` (EUR × 1,000,000) and Meta `daily_budget`
+  (cents), both integers built from cents, never from floats.
+- **Leads objective:** the brief describes the mappers for Sales only. For Leads I use Google
+  `MAXIMIZE_CONVERSIONS` and Meta `OUTCOME_LEADS` with `LEAD_GENERATION`. The bodies ask for the campaigns to start
+  paused, so nothing would spend before a person checks them.
+- **Countries** are limited to a short list (GR, CY, DE, FR, IT, ES, NL, GB, US), so a code like `ZZ` is refused.
+- **Insight rule:** CTR below `LOW_CTR_RATIO` (0.5) × the platform's average CTR, with at least `MIN_IMPRESSIONS`
+  (1,000). Both are named constants. It always runs on all campaigns of the last 7 days, whatever the table filters.
+  On this data it flags one campaign: Meta `Sales | Fitness Apparel | Broad` (0.56% vs 1.89%).
+- **`campaign_type` means two things:** the channel on Google (pmax, search) and the objective on Meta (sales, leads).
+  I kept the brief's field and note it here.
+
 ## Data problems and how they are handled
+
+| # | File | Problem | How it is handled |
+|---|---|---|---|
+| 1 | Google | `costMicros` is in micros (EUR × 1,000,000) | Divided by 1,000,000 |
+| 2 | Google | `costMicros`, `impressions`, `clicks` are strings | Converted to numbers |
+| 3 | Google | `PMax \| Sports Bags` has two identical rows on 2026-11-25 | Kept once, logged. 7-day spend €167.08 (€201.59 if counted twice) |
+| 4 | Google | Campaign 21458730011 is renamed on 2026-11-25 to `PMax \| Running Shoes \| GR` | Grouped by ID, latest name shown |
+| 5 | Google | `Search \| Gym Equipment` is paused from 2026-11-25 (zero rows after) | Status is paused, but its €73.07 in the 7 days still counts |
+| 6 | Google | `conversions` are fractions (attribution, e.g. 48.51) | Kept as decimals |
+| 7 | Meta | The last line is a "Total" row with no campaign ID | Skipped. The 140 kept rows add up exactly to it (2,019,356 impressions, 39,170 clicks) |
+| 8 | Meta | Account `act_552019384417` is in USD (2 campaigns) | Converted to EUR; original amount kept. US Running Shoes: $887.47 → €809.96 |
+| 9 | Meta | The `ctr` column is a percentage (2.28, not 0.0228) | Not used; CTR is computed from clicks and impressions |
+| 10 | Meta | `clicks` vs `inline_link_clicks` | `clicks` used (see decisions) |
+| 11 | Meta | Leads campaigns have empty purchase cells | Stored as NULL; their conversions are the lead count |
+| 12 | Meta | `Sales \| Kids Sportswear` has 0 impressions on 27–28 Nov | CTR is 0, no division by zero |
+| 13 | Meta | Campaign IDs are larger than JavaScript can hold exactly (…471 and …472 would become the same number) | IDs are text everywhere: SQLite, JSON, TypeScript |
+| 14 | Both | Spend, value, leads and conversions are reported differently | One schema; the value column shows EUR or the lead count, never a mix in one sum |
+
+## Verified numbers (last 7 days, 23–29 Nov 2026)
+
+| | Spend | Impressions | Clicks | CTR | Value |
+|---|---|---|---|---|---|
+| Google | €3,524.31 | 351,210 | 7,164 | 2.04% | €23,827.95 |
+| Meta (USD converted) | €6,654.52 | | | | €18,052.16 + 130 leads |
+| All | €10,178.83 | | | | €41,880.11 |
+
+The tests in `backend/tests` check these numbers against the files.
+
+## Project structure
+
+```
+backend/app/
+  loading/    read the two files into MetricRow (google.py, meta.py, models.py)
+  database.py SQLite tables and loading them
+  api/        FastAPI routes: campaigns, plans, insights
+  planning/   plan schema (Pydantic) and the rule-based planner
+  mapping/    map_to_google / map_to_meta and the mocked launch
+  insights/   the insight rule
+backend/tests/   pytest, one file per module
+frontend/src/    App, CampaignTable, CreateCampaignsModal, InsightsPanel, api.ts
+```
 
 ## What I would do with more time
 
+- An LLM planner on top of the rules, with schema validation, one retry and the rule-based plan as fallback.
+- Edit or pause a created campaign (mocked update per platform).
+- Keep the table filters in the URL, so they survive a refresh and can be shared.
+- A date range picker in the UI (the API already accepts `start` and `end`) and a Google vs Meta chart.
+- Daily exchange rates instead of one rate.
+- Database migrations (e.g. Alembic) instead of rebuilding from the files.
+- Frontend tests, and an insight that compares campaigns of the same type only (search CTR is naturally higher than PMax).
+
 ## How I used AI tools
+
+I used Claude (Claude Code) as a pair programmer. It helped me read both data files and list the problems above,
+and I checked each one against the files with small scripts before deciding how to handle it. We built the app in
+small steps: for each step I read the code, asked for explanations of anything unclear, ran the tests and made the
+commit myself. The decisions in this README (the exchange rate, which clicks to use, the budget split, the insight
+thresholds) are mine, and I can explain and change every line.
