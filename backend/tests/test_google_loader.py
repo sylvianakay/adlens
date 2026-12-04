@@ -1,6 +1,12 @@
+import json
+import logging
+
 import pytest
 
-from app.loading.google import parse_google_row
+from app.config import settings
+from app.loading.google import load_google, parse_google_row
+
+GOOGLE_FILE = settings.data_path / "google_ads_campaigns.json"
 
 # Real rows copied from data/google_ads_campaigns.json
 
@@ -74,3 +80,48 @@ def test_non_eur_google_row_is_rejected():
 
     with pytest.raises(ValueError):
         parse_google_row(usd_row)
+
+
+def test_load_google_drops_the_duplicate_row():
+    rows = load_google(GOOGLE_FILE)
+
+    # The file has 141 rows; Sports Bags appears twice on 2026-11-25
+    assert len(rows) == 140
+
+
+def test_load_google_finds_ten_campaigns():
+    rows = load_google(GOOGLE_FILE)
+
+    campaign_ids = {row.campaign_id for row in rows}
+    assert len(campaign_ids) == 10
+
+
+def test_sports_bags_seven_day_spend():
+    rows = load_google(GOOGLE_FILE)
+
+    # Last 7 days of data: 2026-11-23 .. 2026-11-29
+    spend = sum(
+        row.spend
+        for row in rows
+        if row.campaign_id == "21458730012" and row.date >= "2026-11-23"
+    )
+    assert spend == pytest.approx(167.08)  # 201.59 if the duplicate were counted
+
+
+def test_duplicate_is_logged(caplog):
+    with caplog.at_level(logging.WARNING):
+        load_google(GOOGLE_FILE)
+
+    assert "exact duplicate" in caplog.text
+    assert "21458730012" in caplog.text
+
+
+def test_conflicting_rows_keep_the_last_one(tmp_path):
+    later_row = {**RUNNING_SHOES_2026_11_16, "metrics": {**RUNNING_SHOES_2026_11_16["metrics"], "clicks": "999"}}
+    path = tmp_path / "google.json"
+    path.write_text(json.dumps({"results": [RUNNING_SHOES_2026_11_16, later_row]}))
+
+    rows = load_google(path)
+
+    assert len(rows) == 1
+    assert rows[0].clicks == 999

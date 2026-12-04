@@ -1,6 +1,12 @@
 """Turn Google Ads rows into MetricRows."""
 
+import json
+import logging
+from pathlib import Path
+
 from app.loading.models import MetricRow
+
+logger = logging.getLogger(__name__)
 
 # Google's names -> our unified names
 GOOGLE_STATUS = {"ENABLED": "active", "PAUSED": "paused"}
@@ -38,3 +44,25 @@ def parse_google_row(raw: dict) -> MetricRow:
         spend_original=spend,
         currency_original=currency,
     )
+
+
+def load_google(path: Path) -> list[MetricRow]:
+    """Read the whole Google Ads file. Each campaign keeps one row per day."""
+    with open(path, encoding="utf-8") as f:
+        results = json.load(f)["results"]
+
+    # One entry per (campaign, day). A second row for the same key replaces the first.
+    rows_by_key: dict[tuple[str, str], MetricRow] = {}
+    for raw in results:
+        row = parse_google_row(raw)
+        key = (row.campaign_id, row.date)
+
+        if key in rows_by_key:
+            if rows_by_key[key] == row:
+                logger.warning("Dropped an exact duplicate Google row: campaign %s on %s", *key)
+            else:
+                logger.warning("Two different Google rows for campaign %s on %s; kept the last one", *key)
+
+        rows_by_key[key] = row
+
+    return list(rows_by_key.values())
