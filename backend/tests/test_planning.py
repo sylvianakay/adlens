@@ -105,9 +105,15 @@ def test_one_description_is_refused():
         a_plan(creative=creative)
 
 
-def test_country_must_be_a_two_letter_code():
-    with pytest.raises(ValidationError):
-        PlanRequest(objective="sales", daily_budget=100, product_categories=["Sports Bags"], country="Greece")
+def test_country_must_be_on_the_list():
+    for bad in ["ZZ", "Greece", ""]:
+        with pytest.raises(ValidationError):
+            PlanRequest(objective="sales", daily_budget=100, product_categories=["Sports Bags"], country=bad)
+
+
+def test_country_in_small_letters_is_accepted():
+    request = PlanRequest(objective="sales", daily_budget=100, product_categories=["Sports Bags"], country="cy")
+    assert request.country == "CY"
 
 
 def test_empty_categories_are_refused():

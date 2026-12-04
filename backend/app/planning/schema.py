@@ -2,15 +2,29 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 # Less than this per platform per day is not worth running
 MIN_PLATFORM_BUDGET = 5.0  # EUR
+
+# Countries the planner supports (two-letter ISO codes). The frontend dropdown shows the same list.
+SUPPORTED_COUNTRIES = ["GR", "CY", "DE", "FR", "IT", "ES", "NL", "GB", "US"]
 
 # Text limits of the ad platforms
 Headline = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=90)]
 Category = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+def check_country(code: str) -> str:
+    """Accept "gr" or "GR"; refuse codes that are not on the list, like "ZZ"."""
+    code = code.strip().upper()
+    if code not in SUPPORTED_COUNTRIES:
+        raise ValueError(f"country must be one of {', '.join(SUPPORTED_COUNTRIES)}")
+    return code
+
+
+Country = Annotated[str, AfterValidator(check_country)]
 
 
 def to_cents(euros: float) -> int:
@@ -33,7 +47,7 @@ class PlanRequest(BaseModel):
     objective: Literal["sales", "leads"]
     daily_budget: float = Field(gt=0)  # EUR
     product_categories: list[Category] = Field(min_length=1)
-    country: str = Field(default="GR", pattern=r"^[A-Z]{2}$")  # two-letter code, e.g. GR
+    country: Country = "GR"
 
 
 class BudgetSplit(BaseModel):
@@ -52,7 +66,7 @@ class Creative(BaseModel):
 class MediaPlan(BaseModel):
     objective: Literal["sales", "leads"]
     daily_budget: float = Field(gt=0)
-    geo: list[str] = Field(min_length=1)
+    geo: list[Country] = Field(min_length=1)
     product_categories: list[Category] = Field(min_length=1)
     budget_split: BudgetSplit
     creative: Creative
