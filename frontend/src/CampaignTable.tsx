@@ -4,11 +4,11 @@ import type { Campaign, Totals } from "./api";
 import { formatEuro, formatNumber, formatPercent } from "./format";
 
 // The columns the user can sort by
-type SortKey = "platform" | "name" | "campaign_type" | "status" | "spend" | "impressions" | "clicks" | "ctr" | "conversion_value";
+type SortKey = "platform" | "campaign_name" | "campaign_type" | "status" | "spend" | "impressions" | "clicks" | "ctr" | "conversion_value";
 
 const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: "platform", label: "Platform", numeric: false },
-  { key: "name", label: "Campaign Name", numeric: false },
+  { key: "campaign_name", label: "Campaign Name", numeric: false },
   { key: "campaign_type", label: "Campaign Type", numeric: false },
   { key: "status", label: "Status", numeric: false },
   { key: "spend", label: "Spend", numeric: true },
@@ -75,7 +75,7 @@ export function CampaignTable({ campaigns, totals }: Props) {
             // The key is platform + id: the same id could exist on both platforms
             <tr key={`${campaign.platform}-${campaign.campaign_id}`}>
               <td>{PLATFORM_NAMES[campaign.platform]}</td>
-              <td className="campaign-name">{campaign.name}</td>
+              <td className="campaign-name">{campaign.campaign_name}</td>
               <td>{campaign.campaign_type}</td>
               <td>
                 <span className={`badge badge-${campaign.status}`}>{campaign.status}</span>

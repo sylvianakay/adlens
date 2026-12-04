@@ -39,7 +39,7 @@ def test_new_campaign_shows_in_the_dashboard_with_zero_metrics(conn):
     launch_plan(conn, a_plan())
 
     report = campaign_report(conn, "2026-11-23", "2026-11-29", platform="google")
-    new = next(c for c in report["campaigns"] if c["name"] == NEW_NAME)
+    new = next(c for c in report["campaigns"] if c["campaign_name"] == NEW_NAME)
 
     assert new["status"] == "created"
     assert new["spend"] == 0
@@ -61,7 +61,7 @@ def test_failed_campaign_shows_in_the_dashboard_as_failed(conn):
 
     report = campaign_report(conn, "2026-11-23", "2026-11-29", status="failed")
 
-    assert [(c["platform"], c["name"]) for c in report["campaigns"]] == [("google", NEW_NAME)]
+    assert [(c["platform"], c["campaign_name"]) for c in report["campaigns"]] == [("google", NEW_NAME)]
 
 
 def test_failed_attempt_is_recorded(conn):

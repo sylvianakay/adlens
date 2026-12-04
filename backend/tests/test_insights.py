@@ -13,7 +13,7 @@ def campaign(campaign_id: str, impressions: int, clicks: int, platform: str = "m
     return {
         "platform": platform,
         "campaign_id": campaign_id,
-        "name": f"Campaign {campaign_id}",
+        "campaign_name": f"Campaign {campaign_id}",
         "impressions": impressions,
         "clicks": clicks,
     }

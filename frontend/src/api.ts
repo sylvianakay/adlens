@@ -5,7 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 export type Campaign = {
   platform: "google" | "meta";
   campaign_id: string; // text: Meta IDs are too long for JavaScript numbers
-  name: string;
+  campaign_name: string;
   campaign_type: "pmax" | "search" | "sales" | "leads";
   status: "active" | "paused" | "created" | "failed"; // created/failed: made with Create Campaigns
   spend: number; // EUR
@@ -14,6 +14,7 @@ export type Campaign = {
   ctr: number; // a fraction: 0.0204 means 2.04%
   conversions: number | null; // null means not reported
   conversion_value: number | null; // EUR; null for leads campaigns
+  currency: "EUR";
 };
 
 export type Totals = {

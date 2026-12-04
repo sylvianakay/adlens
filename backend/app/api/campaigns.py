@@ -19,9 +19,10 @@ CAMPAIGNS_SQL = """
 SELECT
     c.platform,
     c.campaign_id,
-    c.name,
+    c.name AS campaign_name,  -- field names of the brief's unified schema
     c.campaign_type,
     c.status,
+    'EUR' AS currency,         -- every amount is converted to EUR when loading
     COALESCE(SUM(d.spend), 0)       AS spend,
     COALESCE(SUM(d.impressions), 0) AS impressions,
     COALESCE(SUM(d.clicks), 0)      AS clicks,

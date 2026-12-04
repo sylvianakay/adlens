@@ -11,12 +11,20 @@ START, END = "2026-11-23", "2026-11-29"
 
 def by_name(report: dict, name: str) -> dict:
     """Find one campaign in the report by its name."""
-    return next(c for c in report["campaigns"] if c["name"] == name)
+    return next(c for c in report["campaigns"] if c["campaign_name"] == name)
 
 
 def test_default_range_is_the_last_7_days_of_data(conn):
     # Counted from the newest date in the data, not from today
     assert default_date_range(conn) == (START, END)
+
+
+def test_rows_use_the_field_names_of_the_unified_schema(conn):
+    row = campaign_report(conn, START, END)["campaigns"][0]
+
+    for field in ["platform", "campaign_id", "campaign_name", "campaign_type", "status", "currency"]:
+        assert field in row
+    assert row["currency"] == "EUR"
 
 
 def test_google_totals(conn):
@@ -50,7 +58,7 @@ def test_renamed_campaign_is_one_row_with_the_new_name(conn):
 def test_paused_campaign_still_shows_its_spend(conn):
     report = campaign_report(conn, START, END, status="paused")
 
-    assert [c["name"] for c in report["campaigns"]] == ["Search | Gym Equipment"]
+    assert [c["campaign_name"] for c in report["campaigns"]] == ["Search | Gym Equipment"]
     assert report["campaigns"][0]["spend"] == pytest.approx(73.07, abs=0.01)
 
 
@@ -108,7 +116,7 @@ def test_api_accepts_start_and_end(client):
     response = client.get("/campaigns", params={"start": "2026-11-27", "end": "2026-11-27", "platform": "meta"})
 
     body = response.json()
-    kids = next(c for c in body["campaigns"] if c["name"] == "Sales | Kids Sportswear")
+    kids = next(c for c in body["campaigns"] if c["campaign_name"] == "Sales | Kids Sportswear")
     assert body["start"] == "2026-11-27"
     assert body["end"] == "2026-11-27"
     assert kids["impressions"] == 0

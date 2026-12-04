@@ -43,9 +43,9 @@ def low_ctr_insights(campaigns: list[dict], period: str) -> list[dict]:
                 {
                     "campaign_id": c["campaign_id"],
                     "platform": c["platform"],
-                    "campaign_name": c["name"],
+                    "campaign_name": c["campaign_name"],
                     "issue": f"Low CTR on {platform}",
-                    "suggestion": f"Refresh the ads or narrow the audience of {c['name']}",
+                    "suggestion": f"Refresh the ads or narrow the audience of {c['campaign_name']}",
                     "reason": (
                         f"CTR {ctr:.2%} vs {platform} average {average:.2%} over {period}, "
                         f"with {c['impressions']:,} impressions"
