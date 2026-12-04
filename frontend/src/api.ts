@@ -112,3 +112,23 @@ function errorText(data: { detail?: unknown }): string {
     .map((d) => (typeof d === "string" ? d : `${d.loc.slice(1).join(" ")}: ${d.msg}`))
     .join(" · ");
 }
+
+// --- Insights ---
+
+export type Insight = {
+  campaign_id: string;
+  platform: "google" | "meta";
+  campaign_name: string;
+  issue: string;
+  suggestion: string;
+  reason: string;
+};
+
+// GET /insights: always over all campaigns, the last 7 days of data
+export async function fetchInsights(): Promise<Insight[]> {
+  const response = await fetch(`${API_URL}/insights`);
+  if (!response.ok) {
+    throw new Error(`The API answered ${response.status}`);
+  }
+  return response.json();
+}

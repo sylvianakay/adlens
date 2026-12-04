@@ -328,3 +328,30 @@ h1 {
 .result .muted {
   margin: 0;
 }
+
+/* Insights above the table */
+.insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.insight {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 3px solid #9f2f2d;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.insight-issue {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9f2f2d;
+}
+
+.insight-suggestion {
+  margin: 2px 0 4px;
+  font-weight: 500;
+}

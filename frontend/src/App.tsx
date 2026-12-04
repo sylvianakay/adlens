@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-import { fetchCampaigns, type CampaignReport, type Filters } from "./api";
+import { fetchCampaigns, fetchInsights, type CampaignReport, type Filters, type Insight } from "./api";
 import { CampaignTable } from "./CampaignTable";
 import { CreateCampaignsModal } from "./CreateCampaignsModal";
 import { formatDate } from "./format";
+import { InsightsPanel } from "./InsightsPanel";
 import "./App.css";
 
 const NO_FILTERS: Filters = { platform: "", status: "", campaign_type: "" };
@@ -12,6 +13,7 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [report, setReport] = useState<CampaignReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [insights, setInsights] = useState<Insight[] | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   // Goes up by one after campaigns are created, so the table loads again
   const [reloads, setReloads] = useState(0);
@@ -25,6 +27,13 @@ export default function App() {
       })
       .catch(() => setError("Could not load campaigns. Is the backend running on port 8000?"));
   }, [filters, reloads]);
+
+  // The insights do not depend on the filters: load them at the start and after a create
+  useEffect(() => {
+    fetchInsights()
+      .then(setInsights)
+      .catch(() => setInsights([]));
+  }, [reloads]);
 
   // Change one filter and keep the others
   function setFilter(name: keyof Filters, value: string) {
@@ -46,6 +55,8 @@ export default function App() {
           + Create Campaigns
         </button>
       </header>
+
+      {insights && <InsightsPanel insights={insights} />}
 
       <section className="filters">
         <label>
