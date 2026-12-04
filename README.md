@@ -141,6 +141,13 @@ backend/tests/   pytest, one file per module
 frontend/src/    App, CampaignTable, CreateCampaignsModal, InsightsPanel, api.ts
 ```
 
+## Optional extras done
+
+- **Editing the plan in the preview:** headlines, descriptions and primary text can be changed before Create All,
+  with character counters (keywords are shown, not editable); the edited plan is validated again on the backend.
+- **CI:** GitHub Actions runs the backend tests and lints and builds the frontend on every push
+  (`.github/workflows/tests.yml`).
+
 ## What I would do with more time
 
 - An LLM planner on top of the rules, with schema validation, one retry and the rule-based plan as fallback.
