@@ -153,8 +153,15 @@ frontend/src/    App, CampaignTable, CreateCampaignsModal, InsightsPanel, api.ts
 
 ## How I used AI tools
 
-I used Claude (Claude Code) as a pair programmer. It helped me read both data files and list the problems above,
-and I checked each one against the files with small scripts before deciding how to handle it. We built the app in
-small steps: for each step I read the code, asked for explanations of anything unclear, ran the tests and made the
-commit myself. The decisions in this README (the exchange rate, which clicks to use, the budget split, the insight
-thresholds) are mine, and I can explain and change every line.
+I used Claude Code as a coding assistant. How the work was split:
+
+- **Me:** the plan and the order of the steps; every decision in "Decisions and trade-offs" (which exchange rate,
+  which clicks, empty vs 0, the budget split, the insight thresholds, the country list); reviewing every change
+  before it went in; checking the brief against the app and asking for what was missing (for example the separate
+  Platform / Type / Status columns, created and failed campaigns in the dashboard, refusing unknown countries);
+  checking the dashboard numbers against the verified totals; running the tests and making every commit.
+- **Claude:** first drafts of the code and tests for each step, a first pass over the data files to find anomalies,
+  and explanations when I asked for them.
+
+Every data problem above was confirmed against the raw files before deciding how to handle it, and the numbers in
+the tests come from those checks.
