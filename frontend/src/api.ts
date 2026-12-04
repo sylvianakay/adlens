@@ -53,3 +53,62 @@ export async function fetchCampaigns(filters: Filters): Promise<CampaignReport> 
   }
   return response.json();
 }
+
+// --- Create Campaigns ---
+
+export type PlanForm = {
+  objective: "sales" | "leads";
+  daily_budget: number;
+  product_categories: string[];
+  country: string;
+};
+
+export type MediaPlan = {
+  objective: "sales" | "leads";
+  daily_budget: number;
+  geo: string[];
+  product_categories: string[];
+  budget_split: { google: number; meta: number }; // EUR, not percentages
+  creative: { headlines: string[]; descriptions: string[]; primary_text: string };
+  keywords: string[];
+};
+
+export type LaunchResult = {
+  platform: "google" | "meta";
+  status: "created" | "failed";
+  campaign_id: string;
+  name: string;
+  error: string | null;
+};
+
+// POST /plans: the form becomes a media plan
+export function createPlan(form: PlanForm): Promise<MediaPlan> {
+  return postJson("/plans", form);
+}
+
+// POST /plans/launch: the (maybe edited) plan is created on both platforms
+export function launchPlan(plan: MediaPlan): Promise<LaunchResult[]> {
+  return postJson("/plans/launch", plan);
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(errorText(data));
+  }
+  return data;
+}
+
+// FastAPI sends errors as {"detail": ...}: our own messages are strings,
+// its field checks are objects like {"loc": ["body", "daily_budget"], "msg": "..."}
+function errorText(data: { detail?: unknown }): string {
+  if (!Array.isArray(data.detail)) return "Something went wrong. Please try again.";
+  return data.detail
+    .map((d) => (typeof d === "string" ? d : `${d.loc.slice(1).join(" ")}: ${d.msg}`))
+    .join(" · ");
+}

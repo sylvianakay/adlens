@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { fetchCampaigns, type CampaignReport, type Filters } from "./api";
 import { CampaignTable } from "./CampaignTable";
+import { CreateCampaignsModal } from "./CreateCampaignsModal";
 import { formatDate } from "./format";
 import "./App.css";
 
@@ -11,8 +12,11 @@ export default function App() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [report, setReport] = useState<CampaignReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  // Goes up by one after campaigns are created, so the table loads again
+  const [reloads, setReloads] = useState(0);
 
-  // Ask the API again every time a filter changes
+  // Ask the API again every time a filter changes, or after a create
   useEffect(() => {
     fetchCampaigns(filters)
       .then((data) => {
@@ -20,7 +24,7 @@ export default function App() {
         setError(null);
       })
       .catch(() => setError("Could not load campaigns. Is the backend running on port 8000?"));
-  }, [filters]);
+  }, [filters, reloads]);
 
   // Change one filter and keep the others
   function setFilter(name: keyof Filters, value: string) {
@@ -38,8 +42,9 @@ export default function App() {
             </p>
           )}
         </div>
-        {/* Opens the media plan flow (next step) */}
-        <button className="primary-button">+ Create Campaigns</button>
+        <button className="primary-button" onClick={() => setModalOpen(true)}>
+          + Create Campaigns
+        </button>
       </header>
 
       <section className="filters">
@@ -76,6 +81,10 @@ export default function App() {
       {error && <p className="error">{error}</p>}
       {!error && !report && <p className="muted">Loading…</p>}
       {!error && report && <CampaignTable campaigns={report.campaigns} totals={report.totals} />}
+
+      {modalOpen && (
+        <CreateCampaignsModal onClose={() => setModalOpen(false)} onCreated={() => setReloads(reloads + 1)} />
+      )}
     </main>
   );
 }
