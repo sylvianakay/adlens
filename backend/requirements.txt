@@ -4,3 +4,5 @@ pydantic==2.14.4
 pydantic-settings==2.16.4
 pytest==9.2.0
 httpx==0.29.0
+# FastAPI needs this; 1.46.0 breaks FastAPI's telemetry (get_logger TypeError), so it is pinned
+opentelemetry-api==1.45.3
