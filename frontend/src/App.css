@@ -88,10 +88,6 @@ h1 {
 .campaign-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
   font-size: 14px;
 }
 
@@ -138,13 +134,21 @@ h1 {
   font-weight: 500;
 }
 
-.campaign-meta {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
+.muted-line {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
 }
 
-/* Small pastel tags */
+/* The table scrolls sideways on narrow screens instead of squeezing */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* Small pastel status tags */
 .badge {
   padding: 1px 8px;
   border-radius: 9999px;
@@ -153,16 +157,7 @@ h1 {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.badge-google {
-  background: #e1f3fe;
-  color: #1f6c9f;
-}
-
-.badge-meta {
-  background: #fbf3db;
-  color: #956400;
+  white-space: nowrap;
 }
 
 .badge-active {
@@ -171,6 +166,16 @@ h1 {
 }
 
 .badge-paused {
+  background: #fbf3db;
+  color: #956400;
+}
+
+.badge-created {
+  background: #e1f3fe;
+  color: #1f6c9f;
+}
+
+.badge-failed {
   background: #fdebec;
   color: #9f2f2d;
 }

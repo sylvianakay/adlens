@@ -7,7 +7,7 @@ export type Campaign = {
   campaign_id: string; // text: Meta IDs are too long for JavaScript numbers
   name: string;
   campaign_type: "pmax" | "search" | "sales" | "leads";
-  status: "active" | "paused";
+  status: "active" | "paused" | "created" | "failed"; // created/failed: made with Create Campaigns
   spend: number; // EUR
   impressions: number;
   clicks: number;
@@ -23,6 +23,7 @@ export type Totals = {
   ctr: number;
   conversions: number;
   conversion_value: number;
+  leads: number; // leads have no EUR value, so they are counted apart
 };
 
 export type CampaignReport = {

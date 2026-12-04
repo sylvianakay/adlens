@@ -29,7 +29,7 @@ def campaign_names(conn) -> list[str]:
 def test_both_platforms_are_created(conn):
     results = launch_plan(conn, a_plan())
 
-    assert [r["result"] for r in results] == ["created", "created"]
+    assert [r["status"] for r in results] == ["created", "created"]
     assert results[0]["campaign_id"].startswith("mock-google-")
     assert results[1]["campaign_id"].startswith("mock-meta-")
     assert campaign_names(conn).count(NEW_NAME) == 2  # one per platform
@@ -41,7 +41,7 @@ def test_new_campaign_shows_in_the_dashboard_with_zero_metrics(conn):
     report = campaign_report(conn, "2026-11-23", "2026-11-29", platform="google")
     new = next(c for c in report["campaigns"] if c["name"] == NEW_NAME)
 
-    assert new["status"] == "paused"
+    assert new["status"] == "created"
     assert new["spend"] == 0
     assert new["impressions"] == 0
     assert report["totals"]["spend"] == pytest.approx(3524.31, abs=0.01)  # totals unchanged
@@ -51,17 +51,23 @@ def test_google_failing_does_not_stop_meta(conn):
     results = launch_plan(conn, a_plan(), simulate_failure="google")
 
     google, meta = results
-    assert google["result"] == "failed"
-    assert google["campaign_id"] is None
+    assert google["status"] == "failed"
     assert "simulated" in google["error"]
-    assert meta["result"] == "created"
-    assert campaign_names(conn).count(NEW_NAME) == 1  # only the Meta one
+    assert meta["status"] == "created"
+
+
+def test_failed_campaign_shows_in_the_dashboard_as_failed(conn):
+    launch_plan(conn, a_plan(), simulate_failure="google")
+
+    report = campaign_report(conn, "2026-11-23", "2026-11-29", status="failed")
+
+    assert [(c["platform"], c["name"]) for c in report["campaigns"]] == [("google", NEW_NAME)]
 
 
 def test_failed_attempt_is_recorded(conn):
     launch_plan(conn, a_plan(), simulate_failure="meta")
 
-    rows = conn.execute("SELECT platform, result FROM created_campaigns ORDER BY id").fetchall()
+    rows = conn.execute("SELECT platform, status FROM created_campaigns ORDER BY id").fetchall()
     assert [tuple(row) for row in rows] == [("google", "created"), ("meta", "failed")]
 
 
@@ -117,7 +123,7 @@ def test_api_launch_with_a_simulated_failure(client, monkeypatch):
     response = client.post("/plans/launch", json=plan)
 
     assert response.status_code == 200
-    assert [r["result"] for r in response.json()] == ["created", "failed"]
+    assert [r["status"] for r in response.json()] == ["created", "failed"]
 
 
 def test_api_rechecks_an_edited_plan(client):

@@ -94,6 +94,8 @@ def totals_of(campaigns: list[dict]) -> dict:
         "conversion_value": sum(c["conversion_value"] or 0 for c in campaigns),
         # purchases and leads together
         "conversions": sum(c["conversions"] or 0 for c in campaigns),
+        # leads alone: shown next to the value, since a lead has no EUR value
+        "leads": sum(c["conversions"] or 0 for c in campaigns if c["campaign_type"] == "leads"),
     }
 
 
@@ -102,7 +104,7 @@ def get_campaigns(
     start: date | None = None,
     end: date | None = None,
     platform: Literal["google", "meta"] | None = None,
-    status: Literal["active", "paused"] | None = None,
+    status: Literal["active", "paused", "created", "failed"] | None = None,
     campaign_type: Literal["pmax", "search", "sales", "leads"] | None = None,
     conn: sqlite3.Connection = Depends(get_connection),
 ) -> dict:

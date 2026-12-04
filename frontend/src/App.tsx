@@ -57,6 +57,8 @@ export default function App() {
             <option value="">All</option>
             <option value="active">Active</option>
             <option value="paused">Paused</option>
+            <option value="created">Created</option>
+            <option value="failed">Failed</option>
           </select>
         </label>
         <label>

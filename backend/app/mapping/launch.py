@@ -16,12 +16,11 @@ class PlatformError(Exception):
     """The platform refused the request or could not be reached."""
 
 
-def send_to_platform(platform: str, body: dict, simulate_failure: str) -> str:
-    """Pretend to call the platform's API. Returns the new campaign's ID."""
+def send_to_platform(platform: str, body: dict, simulate_failure: str) -> None:
+    """Pretend to call the platform's API: log what we would send, fail if asked to."""
     logger.info("Mock %s API request: %s", platform, json.dumps(body))
     if simulate_failure == platform:
         raise PlatformError(f"{platform} API is unavailable (simulated failure)")
-    return f"mock-{platform}-{uuid.uuid4().hex[:8]}"
 
 
 def launch_plan(conn: sqlite3.Connection, plan: MediaPlan, simulate_failure: str = "none") -> list[dict]:
@@ -35,35 +34,36 @@ def launch_plan(conn: sqlite3.Connection, plan: MediaPlan, simulate_failure: str
 
     results = []
     for platform, body, campaign_type in attempts:
+        # Every attempt gets a mock ID, so a failed one can be listed in the dashboard too
+        campaign_id = f"mock-{platform}-{uuid.uuid4().hex[:8]}"
         try:
-            campaign_id = send_to_platform(platform, body, simulate_failure)
-            result, error = "created", None
+            send_to_platform(platform, body, simulate_failure)
+            status, error = "created", None
         except PlatformError as e:
-            campaign_id, result, error = None, "failed", str(e)
+            status, error = "failed", str(e)
             logger.warning("Creating the %s campaign failed: %s", platform, error)
 
-        save_attempt(conn, platform, campaign_id, name, campaign_type, result, error, body)
+        save_attempt(conn, platform, campaign_id, name, campaign_type, status, error, body)
         results.append(
-            {"platform": platform, "result": result, "campaign_id": campaign_id, "name": name, "error": error}
+            {"platform": platform, "status": status, "campaign_id": campaign_id, "name": name, "error": error}
         )
 
     conn.commit()
     return results
 
 
-def save_attempt(conn, platform, campaign_id, name, campaign_type, result, error, body) -> None:
-    """Keep every attempt. A created campaign also goes into the dashboard, with no metrics yet."""
+def save_attempt(conn, platform, campaign_id, name, campaign_type, status, error, body) -> None:
+    """Keep the attempt, and show it in the dashboard with its status and no metrics yet."""
     conn.execute(
         """
         INSERT INTO created_campaigns
-            (platform, campaign_id, name, campaign_type, result, error, request_body, created_at)
+            (platform, campaign_id, name, campaign_type, status, error, request_body, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (platform, campaign_id, name, campaign_type, result, error, json.dumps(body),
+        (platform, campaign_id, name, campaign_type, status, error, json.dumps(body),
          datetime.now(timezone.utc).isoformat()),
     )
-    if result == "created":
-        conn.execute(
-            "INSERT INTO campaigns (platform, campaign_id, name, campaign_type, status) VALUES (?, ?, ?, ?, 'paused')",
-            (platform, campaign_id, name, campaign_type),
-        )
+    conn.execute(
+        "INSERT INTO campaigns (platform, campaign_id, name, campaign_type, status) VALUES (?, ?, ?, ?, ?)",
+        (platform, campaign_id, name, campaign_type, status),
+    )

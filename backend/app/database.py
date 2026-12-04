@@ -40,10 +40,10 @@ CREATE TABLE daily_metrics (
 CREATE TABLE IF NOT EXISTS created_campaigns (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     platform      TEXT NOT NULL,
-    campaign_id   TEXT,           -- the mock ID; NULL when it failed
+    campaign_id   TEXT NOT NULL,  -- the mock ID
     name          TEXT NOT NULL,
     campaign_type TEXT NOT NULL,
-    result        TEXT NOT NULL,  -- "created" or "failed"
+    status        TEXT NOT NULL,  -- "created" or "failed"
     error         TEXT,
     request_body  TEXT NOT NULL,  -- the JSON we "sent"
     created_at    TEXT NOT NULL
@@ -88,12 +88,13 @@ def save_rows(conn: sqlite3.Connection, rows: list[MetricRow]) -> None:
             (row.platform, row.campaign_id, row.campaign_name, row.campaign_type, row.status),
         )
 
-    # Campaigns made with "Create Campaigns" come back after every rebuild (they have no daily rows yet)
+    # Campaigns made with "Create Campaigns" (created or failed) come back after every rebuild.
+    # They have no daily rows yet, so the dashboard shows them with zero metrics.
     conn.execute(
         """
         INSERT INTO campaigns (platform, campaign_id, name, campaign_type, status)
-        SELECT platform, campaign_id, name, campaign_type, 'paused'
-        FROM created_campaigns WHERE result = 'created'
+        SELECT platform, campaign_id, name, campaign_type, status
+        FROM created_campaigns
         """
     )
 

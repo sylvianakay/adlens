@@ -35,6 +35,7 @@ def test_all_platforms_totals(conn):
 
     assert totals["spend"] == pytest.approx(10178.83, abs=0.01)
     assert totals["conversion_value"] == pytest.approx(41880.11, abs=0.01)
+    assert totals["leads"] == 130  # Meta leads campaigns, counted apart from the EUR value
 
 
 def test_renamed_campaign_is_one_row_with_the_new_name(conn):
