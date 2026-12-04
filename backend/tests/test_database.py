@@ -2,20 +2,10 @@ import sqlite3
 
 import pytest
 
-from app.config import settings
-from app.database import build_database, connect, save_rows
+from app.database import connect, save_rows
 from app.loading.models import MetricRow
 
-RATE = 1.0957
-
-
-@pytest.fixture
-def conn():
-    """A fresh database in memory, filled from the real data files."""
-    conn = connect(":memory:")
-    build_database(conn, settings.data_path, RATE)
-    yield conn
-    conn.close()
+# The "conn" fixture (a filled database in memory) is in conftest.py
 
 
 def test_row_counts(conn):

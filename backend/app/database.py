@@ -3,6 +3,7 @@
 import sqlite3
 from pathlib import Path
 
+from app.config import settings
 from app.loading.google import load_google
 from app.loading.meta import load_meta
 from app.loading.models import MetricRow
@@ -39,9 +40,19 @@ CREATE TABLE daily_metrics (
 
 def connect(path: Path | str) -> sqlite3.Connection:
     """Open the database. Rows come back as dict-like objects: row["spend"]."""
-    conn = sqlite3.connect(path)
+    # FastAPI may open the connection in one thread and use it in another
+    conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def get_connection():
+    """Give each API request its own connection, and close it afterwards."""
+    conn = connect(settings.database_file)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def save_rows(conn: sqlite3.Connection, rows: list[MetricRow]) -> None:
