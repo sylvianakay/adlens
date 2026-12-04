@@ -1,122 +1,79 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from "react";
 
-function App() {
-  const [count, setCount] = useState(0)
+import { fetchCampaigns, type CampaignReport, type Filters } from "./api";
+import { CampaignTable } from "./CampaignTable";
+import { formatDate } from "./format";
+import "./App.css";
+
+const NO_FILTERS: Filters = { platform: "", status: "", campaign_type: "" };
+
+export default function App() {
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [report, setReport] = useState<CampaignReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Ask the API again every time a filter changes
+  useEffect(() => {
+    fetchCampaigns(filters)
+      .then((data) => {
+        setReport(data);
+        setError(null);
+      })
+      .catch(() => setError("Could not load campaigns. Is the backend running on port 8000?"));
+  }, [filters]);
+
+  // Change one filter and keep the others
+  function setFilter(name: keyof Filters, value: string) {
+    setFilters({ ...filters, [name]: value });
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="page">
+      <header className="page-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>Campaigns</h1>
+          {report && (
+            <p className="subtitle">
+              {formatDate(report.start)} to {formatDate(report.end)} · last 7 days of data · all amounts in EUR
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+        {/* Opens the media plan flow (next step) */}
+        <button className="primary-button">+ Create Campaigns</button>
+      </header>
+
+      <section className="filters">
+        <label>
+          Platform
+          <select value={filters.platform} onChange={(e) => setFilter("platform", e.target.value)}>
+            <option value="">All</option>
+            <option value="google">Google</option>
+            <option value="meta">Meta</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select value={filters.status} onChange={(e) => setFilter("status", e.target.value)}>
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+          </select>
+        </label>
+        <label>
+          Type
+          <select value={filters.campaign_type} onChange={(e) => setFilter("campaign_type", e.target.value)}>
+            <option value="">All</option>
+            <option value="pmax">PMax</option>
+            <option value="search">Search</option>
+            <option value="sales">Sales</option>
+            <option value="leads">Leads</option>
+          </select>
+        </label>
       </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {error && <p className="error">{error}</p>}
+      {!error && !report && <p className="muted">Loading…</p>}
+      {!error && report && <CampaignTable campaigns={report.campaigns} totals={report.totals} />}
+    </main>
+  );
 }
-
-export default App
