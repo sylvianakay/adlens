@@ -27,7 +27,7 @@ def platform_average_ctr(campaigns: list[dict]) -> dict[str, float]:
 def low_ctr_insights(campaigns: list[dict], period: str) -> list[dict]:
     """Campaigns whose CTR is less than LOW_CTR_RATIO x their platform's average.
 
-    campaigns: one dict per campaign with platform, campaign_id, name, impressions and clicks
+    campaigns: one dict per campaign with platform, campaign_id, campaign_name, impressions and clicks
                (the rows of GET /campaigns). period: words for the reason, e.g. "23 to 29 Nov".
     """
     averages = platform_average_ctr(campaigns)

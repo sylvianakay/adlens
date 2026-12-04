@@ -1,12 +1,26 @@
-/* Page-wide basics: warm off-white background, charcoal text, no pure black */
+/* Page-wide basics. Dark board: black page, tiles one step lighter, crimson only on the main action. */
 :root {
-  --background: #fbfbfa;
-  --surface: #ffffff;
-  --border: #eaeaea;
-  --text: #2f3437;
-  --muted: #787774;
-  --font-sans: "SF Pro Display", "Geist Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", Consolas, monospace;
+  --background: #0a0a0a;
+  --surface: #151515; /* tiles */
+  --surface-2: #1f1f1f; /* inputs, table header, hover: one step lighter again */
+  --line: #262626; /* only inside the table and form fields */
+  --text: #efefef;
+  --muted: #8c8c8c;
+  --accent: #b11226;
+  --accent-hover: #c8162d;
+  --paper: #efefef; /* the one light tile */
+  --paper-ink: #0a0a0a;
+  --radius: 8px;
+  --gap: 8px;
+
+  /* Five type sizes for the whole app */
+  --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+  --step-body: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  --step-lead: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --step-head: clamp(1.375rem, 0.9rem + 2vw, 2.75rem);
+
+  --font: "Jost Variable", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark; /* native controls (selects, scrollbars) use their dark look */
 }
 
 * {
@@ -17,6 +31,13 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: var(--font-sans);
-  line-height: 1.6;
+  font-family: var(--font);
+  font-size: var(--step-body);
+  line-height: 1.5;
+}
+
+/* A clear focus ring for keyboard users, on every control */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }

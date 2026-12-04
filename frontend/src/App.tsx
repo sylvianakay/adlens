@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchCampaigns, fetchInsights, type CampaignReport, type Filters, type Insight } from "./api";
 import { CampaignTable } from "./CampaignTable";
 import { CreateCampaignsModal } from "./CreateCampaignsModal";
-import { formatDate } from "./format";
+import { formatDate, formatEuro, formatNumber, formatPercent } from "./format";
 import { InsightsPanel } from "./InsightsPanel";
 import "./App.css";
 
@@ -42,23 +42,42 @@ export default function App() {
 
   return (
     <main className="page">
-      <header className="page-header">
-        <div>
+      {/* The top of the page is a board of tiles: title, totals, insight and the main action */}
+      <section className="board" aria-label="Summary">
+        <div className="tile tile-name">
           <h1>Campaigns</h1>
           {report && (
             <p className="subtitle">
-              {formatDate(report.start)} to {formatDate(report.end)} · last 7 days of data · all amounts in EUR
+              Google Ads and Meta Ads, last 7 days of data ({formatDate(report.start)} to {formatDate(report.end)}).
+              All amounts in EUR. The totals follow the filters.
             </p>
           )}
         </div>
-        <button className="primary-button" onClick={() => setModalOpen(true)}>
-          + Create Campaigns
-        </button>
-      </header>
 
-      {insights && <InsightsPanel insights={insights} />}
+        {report && (
+          <>
+            <Stat label="Spend" value={formatEuro(report.totals.spend)} />
+            <Stat
+              label="Conversion value"
+              value={formatEuro(report.totals.conversion_value)}
+              note={report.totals.leads > 0 ? `+ ${formatNumber(report.totals.leads)} leads` : undefined}
+            />
+            <Stat label="Clicks" value={formatNumber(report.totals.clicks)} />
+            <Stat label="CTR" value={formatPercent(report.totals.ctr)} />
+          </>
+        )}
 
-      <section className="filters">
+        <InsightsPanel insights={insights} />
+
+        <div className="tile tile-action">
+          <p>Turn a daily budget into one campaign on Google and one on Meta.</p>
+          <button className="primary-button" onClick={() => setModalOpen(true)}>
+            + Create Campaigns
+          </button>
+        </div>
+      </section>
+
+      <section className="tile filters" aria-label="Filters">
         <label>
           Platform
           <select value={filters.platform} onChange={(e) => setFilter("platform", e.target.value)}>
@@ -97,5 +116,18 @@ export default function App() {
         <CreateCampaignsModal onClose={() => setModalOpen(false)} onCreated={() => setReloads(reloads + 1)} />
       )}
     </main>
+  );
+}
+
+// One number tile on the board: the number first, then what it is (and an optional note)
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="tile stat">
+      <p className="stat-value">{value}</p>
+      <p className="stat-label">
+        {label}
+        {note && ` (${note})`}
+      </p>
+    </div>
   );
 }

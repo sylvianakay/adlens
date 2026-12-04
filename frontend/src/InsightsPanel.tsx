@@ -1,20 +1,25 @@
 import type { Insight } from "./api";
 
-// Problems the backend found in the last 7 days, shown above the table
-export function InsightsPanel({ insights }: { insights: Insight[] }) {
-  if (insights.length === 0) {
-    return <p className="muted">No problems found in the last 7 days.</p>;
-  }
-
+// Problems the backend found in the last 7 days: one light tile on the board.
+// insights is null while they are still loading.
+export function InsightsPanel({ insights }: { insights: Insight[] | null }) {
   return (
-    <section className="insights">
-      {insights.map((insight) => (
-        <article key={`${insight.platform}-${insight.campaign_id}`} className="insight">
-          <div className="insight-issue">{insight.issue}</div>
-          <div className="insight-suggestion">{insight.suggestion}</div>
-          <div className="muted-line">{insight.reason}</div>
-        </article>
-      ))}
+    // aria-labelledby: screen readers announce this section by its heading
+    <section className="tile tile-insight" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      {insights === null && <p>Checking the last 7 days…</p>}
+      {insights?.length === 0 && <p>No problems found in the last 7 days.</p>}
+      {insights && insights.length > 0 && (
+        <ul>
+          {insights.map((insight) => (
+            <li key={`${insight.platform}-${insight.campaign_id}`} className="insight">
+              <p className="insight-issue">{insight.issue}</p>
+              <p>{insight.reason}</p>
+              <p>Suggestion: {insight.suggestion}</p>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -1,109 +1,195 @@
 .page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 64px 32px;
-}
-
-/* Title on the left, button on the right */
-.page-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  margin-bottom: 32px;
+  flex-direction: column;
+  gap: var(--gap);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 12px;
 }
 
+/* A tile is a filled rectangle, one step lighter than the page. No outlines, no shadows. */
+.tile {
+  margin: 0;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The board: 12 columns, tiles fitted edge to edge with narrow gaps */
+.board {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(128px, auto);
+  gap: var(--gap);
+}
+
+/* Title tile: the largest type on the page, at the bottom left */
+.tile-name {
+  grid-column: span 6;
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+  container-type: inline-size; /* lets the title size itself from this tile's width (cqi below) */
+}
+
+/* "CAMPAIGNS" is about 6 times as wide as its font size, so 15% of the tile always fits */
 h1 {
   margin: 0;
-  font-size: 40px;
-  font-weight: 600;
+  font-size: min(15cqi, 7.5rem);
+  font-weight: 700;
+  line-height: 0.9;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  text-transform: uppercase;
 }
 
-.subtitle,
-.muted {
-  margin: 8px 0 0;
+.subtitle {
+  max-width: 46ch;
+  margin: 0;
+}
+
+/* Number tiles: four of them fill the two rows next to the title */
+.stat {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.stat-label {
+  margin: 0;
   color: var(--muted);
-  font-size: 14px;
 }
 
-.primary-button {
-  background: #111111;
-  color: #ffffff;
-  border: none;
-  border-radius: 6px;
-  padding: 10px 18px;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+.stat-value {
+  margin: 0;
+  font-size: var(--step-head);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
-.primary-button:hover {
-  background: #333333;
+/* The insight is the one light tile on the dark board */
+.tile-insight {
+  grid-column: span 9;
+  background: var(--paper);
+  color: var(--paper-ink);
 }
 
-.primary-button:active {
-  transform: scale(0.98);
+.tile-insight h2 {
+  margin: 0 0 8px;
+  font-size: var(--step-body);
+  font-weight: 500;
+}
+
+.tile-insight p {
+  margin: 0;
+}
+
+.tile-insight ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insight + .insight {
+  margin-top: 16px;
+}
+
+.insight-issue {
+  font-size: var(--step-lead);
+  font-weight: 700;
+}
+
+/* The main action: a short explanation and the one crimson button */
+.tile-action {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tile-action p {
+  margin: 0;
+  font-size: var(--step-lead);
+  line-height: 1.3;
+}
+
+.tile-action .primary-button {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--step-body);
 }
 
 /* Filters */
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 24px;
+  padding: 16px 24px;
 }
 
 .filters label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--step-small);
 }
 
 .filters select {
-  min-width: 140px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  min-width: 160px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface-2);
   color: var(--text);
   font: inherit;
-  font-size: 14px;
-  text-transform: none;
-  letter-spacing: normal;
+  font-size: var(--step-body);
+  cursor: pointer;
 }
 
 .error {
   padding: 12px 16px;
-  border-radius: 8px;
-  background: #fdebec;
-  color: #9f2f2d;
+  border-radius: var(--radius);
+  background: #3d1116;
+  color: #ff8a95;
 }
 
-/* The table */
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The table: it sits in a tile and scrolls sideways on narrow screens instead of squeezing */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
 .campaign-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
 }
 
 .campaign-table th,
 .campaign-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
   text-align: left;
 }
 
 .campaign-table th {
-  font-size: 12px;
-  font-weight: 500;
+  background: var(--surface-2);
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--step-small);
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -121,151 +207,192 @@ h1 {
 }
 
 .campaign-table tbody tr:hover {
-  background: #f7f6f3;
+  background: var(--surface-2);
 }
 
 .campaign-table tfoot td {
   border-bottom: none;
-  background: #f7f6f3;
-  font-weight: 600;
+  background: var(--surface-2);
+  font-weight: 500;
 }
 
 .campaign-name {
   font-weight: 500;
+  white-space: nowrap; /* one line per campaign; the table scrolls sideways instead */
 }
 
 .muted-line {
-  font-size: 12px;
+  color: var(--muted);
+  font-size: var(--step-small);
   font-weight: 400;
-  color: var(--muted);
 }
 
-/* The table scrolls sideways on narrow screens instead of squeezing */
-.table-scroll {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-/* Small pastel status tags */
+/* Status tags: dark fill, light text in the same colour family */
 .badge {
-  padding: 1px 8px;
+  padding: 2px 10px;
   border-radius: 9999px;
-  background: #f1f1ef;
+  background: var(--surface-2);
   color: var(--muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--step-small);
   white-space: nowrap;
 }
 
 .badge-active {
-  background: #edf3ec;
-  color: #346538;
+  background: #12301e;
+  color: #7fd49b;
 }
 
 .badge-paused {
-  background: #fbf3db;
-  color: #956400;
+  background: #3a2e0d;
+  color: #f0c55a;
 }
 
 .badge-created {
-  background: #e1f3fe;
-  color: #1f6c9f;
+  background: #10263d;
+  color: #7ab8f5;
 }
 
 .badge-failed {
-  background: #fdebec;
-  color: #9f2f2d;
+  background: #3d1116;
+  color: #ff8a95;
 }
 
-/* Create Campaigns modal */
+/* Buttons inside the modal */
+.primary-button,
+.secondary-button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.primary-button {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.primary-button:hover {
+  background: var(--accent-hover);
+}
+
+.secondary-button {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.secondary-button:hover {
+  background: var(--line);
+}
+
+.primary-button:active,
+.secondary-button:active {
+  transform: scale(0.98);
+}
+
+.primary-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Create Campaigns modal: it floats, so it is the one place with a backdrop */
 .modal {
-  width: min(640px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: none;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
 }
 
 .modal::backdrop {
-  background: rgba(17, 17, 17, 0.3);
+  background: rgba(0, 0, 0, 0.7);
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border);
+  padding: 20px 24px 0;
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 20px;
-  letter-spacing: -0.02em;
+  font-size: var(--step-lead);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .close-button {
-  border: none;
-  background: none;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--muted);
-  cursor: pointer;
   width: 44px;
   height: 44px;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .modal-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 24px;
+  padding: 20px 24px 24px;
 }
 
 .modal-body label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 14px;
   color: var(--muted);
+  font-size: var(--step-small);
 }
 
 .modal-body input,
 .modal-body select,
 .modal-body textarea {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface-2);
   color: var(--text);
-  background: var(--surface);
+  font: inherit;
+  font-size: 16px; /* 16px stops phones from zooming in on the field */
 }
 
 .modal-body h3 {
   margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 500;
   color: var(--muted);
+  font-size: var(--step-small);
+  font-weight: 500;
 }
 
+/* The budget split: three small tiles */
 .split {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--gap);
 }
 
 .split div {
   display: flex;
   flex-direction: column;
   padding: 12px 14px;
-  background: #f7f6f3;
-  border-radius: 8px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
 .text-field {
@@ -279,8 +406,7 @@ h1 {
 }
 
 .text-field .muted {
-  margin: 0;
-  font-size: 12px;
+  font-size: var(--step-small);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -292,66 +418,96 @@ h1 {
   margin-top: 8px;
 }
 
-.secondary-button {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 18px;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.primary-button:disabled,
-.secondary-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .result {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .result-created {
-  background: #e1f3fe;
+  background: #10263d;
 }
 
 .result-failed {
-  background: #fdebec;
+  background: #3d1116;
 }
 
-.result .muted {
-  margin: 0;
+/* Laptops and tablets: the title gets its own row and the four numbers sit in one row under it */
+@media (max-width: 1100px) {
+  .tile-name {
+    grid-column: span 12;
+    grid-row: span 1;
+  }
+
+  .stat {
+    grid-column: span 3;
+  }
+
+  .tile-insight {
+    grid-column: span 8;
+  }
+
+  .tile-action {
+    grid-column: span 4;
+  }
 }
 
-/* Insights above the table */
-.insights {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
-  margin-bottom: 24px;
+/* On a phone the board becomes two columns */
+@media (max-width: 760px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(96px, auto);
+  }
+
+  .tile-name,
+  .tile-insight,
+  .tile-action {
+    grid-column: span 2;
+  }
+
+  .tile-name {
+    grid-row: span 1;
+  }
+
+  .stat {
+    grid-column: span 1;
+  }
+
+  .tile {
+    padding: 16px;
+  }
 }
 
-.insight {
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-left: 3px solid #9f2f2d;
-  border-radius: 8px;
-  background: var(--surface);
+/* On load the tiles rise into place one after another (only for people who do not ask for less motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .board > *,
+  .filters,
+  .table-scroll {
+    animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .board > :nth-child(2) { animation-delay: 60ms; }
+  .board > :nth-child(3) { animation-delay: 120ms; }
+  .board > :nth-child(4) { animation-delay: 180ms; }
+  .board > :nth-child(5) { animation-delay: 240ms; }
+  .board > :nth-child(6) { animation-delay: 300ms; }
+  .board > :nth-child(7) { animation-delay: 360ms; }
+  .filters { animation-delay: 420ms; }
+  .table-scroll { animation-delay: 480ms; }
 }
 
-.insight-issue {
-  font-size: 12px;
-  font-weight: 600;
-  color: #9f2f2d;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
-.insight-suggestion {
-  margin: 2px 0 4px;
-  font-weight: 500;
+@media (prefers-reduced-motion: reduce) {
+  .primary-button,
+  .secondary-button {
+    transition: none;
+  }
 }
