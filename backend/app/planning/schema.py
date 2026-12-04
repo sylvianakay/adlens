@@ -21,6 +21,15 @@ def to_cents(euros: float) -> int:
 class PlanRequest(BaseModel):
     """What the user fills in on the Create Campaigns form."""
 
+    # The example shown on the /docs page
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {"objective": "sales", "daily_budget": 100, "product_categories": ["Running Shoes"], "country": "GR"}
+            ]
+        }
+    }
+
     objective: Literal["sales", "leads"]
     daily_budget: float = Field(gt=0)  # EUR
     product_categories: list[Category] = Field(min_length=1)

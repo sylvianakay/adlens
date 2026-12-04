@@ -35,6 +35,19 @@ CREATE TABLE daily_metrics (
     UNIQUE (platform, campaign_id, date),
     FOREIGN KEY (platform, campaign_id) REFERENCES campaigns (platform, campaign_id)
 );
+
+-- Every "Create Campaigns" attempt, created or failed. Never dropped: it is not rebuilt from the files.
+CREATE TABLE IF NOT EXISTS created_campaigns (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    platform      TEXT NOT NULL,
+    campaign_id   TEXT,           -- the mock ID; NULL when it failed
+    name          TEXT NOT NULL,
+    campaign_type TEXT NOT NULL,
+    result        TEXT NOT NULL,  -- "created" or "failed"
+    error         TEXT,
+    request_body  TEXT NOT NULL,  -- the JSON we "sent"
+    created_at    TEXT NOT NULL
+);
 """
 
 
@@ -74,6 +87,15 @@ def save_rows(conn: sqlite3.Connection, rows: list[MetricRow]) -> None:
             "INSERT INTO campaigns VALUES (?, ?, ?, ?, ?)",
             (row.platform, row.campaign_id, row.campaign_name, row.campaign_type, row.status),
         )
+
+    # Campaigns made with "Create Campaigns" come back after every rebuild (they have no daily rows yet)
+    conn.execute(
+        """
+        INSERT INTO campaigns (platform, campaign_id, name, campaign_type, status)
+        SELECT platform, campaign_id, name, campaign_type, 'paused'
+        FROM created_campaigns WHERE result = 'created'
+        """
+    )
 
     # Step 4: save one row per campaign per day (280 rows)
     for row in rows:

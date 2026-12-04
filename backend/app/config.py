@@ -1,6 +1,7 @@
 """App settings, read from the .env file in the repo root."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,8 +16,8 @@ class Settings(BaseSettings):
     data_dir: str = "data"
     # ECB reference rate: 1 EUR = eur_usd_rate USD. USD amounts are divided by it.
     eur_usd_rate: float = 1.0957
-    # none | google | meta
-    simulate_failure: str = "none"
+    # Make the mocked campaign creation fail on one platform, to show that the other still works
+    simulate_failure: Literal["none", "google", "meta"] = "none"
 
     @property
     def database_file(self) -> Path:
